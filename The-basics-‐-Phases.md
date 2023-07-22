@@ -5,16 +5,16 @@ Here is the main structure of a phase:
 ```java
 public interface GamePhase {
 
-	void start(); // Start method
-	
-	default void tick() {} // Override if you want, this runs every tick
-	
-	void end(); // Called when the phase ends
-	
-	default void cancel() { // Called when the phase is cancelled
-		end();
-	}
-	
+    void start(); // Start method
+    
+    default void tick() {} // Override if you want, this runs every tick
+    
+    void end(); // Called when the phase ends
+    
+    default void cancel() { // Called when the phase is cancelled
+        end();
+    }
+    
 }
 ```
 
@@ -22,57 +22,57 @@ But this is a bit too rudimentary, so let's make something that's tailored to mi
 
 ```java
 public abstract class AbstractGamePhase implements GamePhase {
-	
-	// Event logic methods
-	
-	public <EventType extends Event> void registerEvents(Class<EventType> eventClass, Consumer<EventType> handler) {
-		// Up for you to implement
-	}
-	
-	public void scheduleSyncTask(Consumer<BukkitTask> task, int delay) {
-		
-	}
-	
-	public void scheduleAsyncTask(Consumer<BukkitTask> task, int delay) {
-	
-	}
-	
-	public void scheduleRepeatingTask(Consumer<BukkitTask> task, int offset, int delay) {
-	
-	}
-	
-	// Event state notification methods
-	
-	public void onStart(Runnable task) {
-	
-	}
-	
-	public void onCancel(Runnable task) {
-		// This might be called by external factors, make sure to not just set a new task, but to "add" to the old one
-	}
-	
-	public void onEnd(Runnable task) {
-		
-	}
-	
-	// Event state methods
-	
-	public void dispose() {
-		// This is where you cancel all the tasks and unregister your listeners
-	}
-	
-	@Override
-	public void end() {
-		// Call the end task
-		dispose();
-	}
-	
-	@Override
-	public void cancel() {
-		// Call the cancel task
-		dispose();
-	}
-	
+    
+    // Event logic methods
+    
+    public <EventType extends Event> void registerEvents(Class<EventType> eventClass, Consumer<EventType> handler) {
+        // Up for you to implement
+    }
+    
+    public void scheduleSyncTask(Consumer<BukkitTask> task, int delay) {
+        
+    }
+    
+    public void scheduleAsyncTask(Consumer<BukkitTask> task, int delay) {
+    
+    }
+    
+    public void scheduleRepeatingTask(Consumer<BukkitTask> task, int offset, int delay) {
+    
+    }
+    
+    // Event state notification methods
+    
+    public void onStart(Runnable task) {
+    
+    }
+    
+    public void onCancel(Runnable task) {
+        // This might be called by external factors, make sure to not just set a new task, but to "add" to the old one
+    }
+    
+    public void onEnd(Runnable task) {
+        
+    }
+    
+    // Event state methods
+    
+    public void dispose() {
+        // This is where you cancel all the tasks and unregister your listeners
+    }
+    
+    @Override
+    public void end() {
+        // Call the end task
+        dispose();
+    }
+    
+    @Override
+    public void cancel() {
+        // Call the cancel task
+        dispose();
+    }
+    
 }
 ```
 
@@ -82,87 +82,87 @@ When dealing with multiple phases, it's important to follow a sequential order. 
 ```java
 public class PhaseChain {
 
-	private final List<AbstractGamePhase> chain = new LinkedList<>();
-	private AbstractGamePhase currentPhase;
+    private final List<AbstractGamePhase> chain = new LinkedList<>();
+    private AbstractGamePhase currentPhase;
 
-	public void addPhase(AbstractGamePhase phase) {
-		chain.add(phase);
-		phase.onEnd(() -> tryAdvance(phase)); // When the phase ends, we try advancing to the next one
-		phase.onCancel(() -> tryRetreat(phase)); // When the phase is cancelled, we try going back to the previous one
-	}
-	
-	public void tryAdvance(AbstractGamePhase previous) {
-		if(currentPhase != previous) { // Prevents accidental recursion
-			return;
-		}
-		
-		GamePhase next = getNext(previous);
-		
-		if(next == null) { // End of the chain or the chain is broken somehow
-			dispose();
-		}
-		
-		setPhase(next);
-	} 
-	
-	public void tryRetreat(AbstractGamePhase current) {
-		if(currentPhase != current) {
-			return;
-		}
-		
-		GamePhase previous = getPrevious(current);
-		
-		if(previous == null) {
-			current.dispose();
-			current.start(); // We dispose and start again, which reboots the phase
-			return;
-		}
-		
-		setPhase(previous);
-	}
-	
-	public void start() {
-		setPhase(chain.get(0));
-	}
-	
-	public void dispose() {
-		for(AbstractGamePhase phase : chain) {
-			phase.dispose();
-		}
-		
-		chain.clear();
-		currentPhase = null;
-	}
-	
-	// internal methods
-	private void setPhase(AbstractGamePhase current) {
-		currentPhase = current;
-		current.start();
-	}
-	
-	private AbstractGamePhase getNext(AbstractGamePhase current) {
-		if(current == null && !chain.isEmpty()) {
-			return chain.get(0);
-		}
-	
-		int index = chain.indexOf(current);
-		
-		if(index == -1 || index == current.size() - 1) {
-			return null; // If it's the last phase or if the phase isn't even in the chain anymore
-		}
-		
-		return chain.get(index + 1);
-	}
-	
-	private AbstractGamePhase getPrevious(AbstractGamePhase current) {
-		int index = chain.indexOf(current);
-		
-		if(index < 1) // If it's 0 or -1, meaning there's no previous or it's not even in the chain
-			return null;
-		}
-		
-		return chain.get(index - 1);
-	}
+    public void addPhase(AbstractGamePhase phase) {
+        chain.add(phase);
+        phase.onEnd(() -> tryAdvance(phase)); // When the phase ends, we try advancing to the next one
+        phase.onCancel(() -> tryRetreat(phase)); // When the phase is cancelled, we try going back to the previous one
+    }
+    
+    public void tryAdvance(AbstractGamePhase previous) {
+        if(currentPhase != previous) { // Prevents accidental recursion
+            return;
+        }
+        
+        GamePhase next = getNext(previous);
+        
+        if(next == null) { // End of the chain or the chain is broken somehow
+            dispose();
+        }
+        
+        setPhase(next);
+    } 
+    
+    public void tryRetreat(AbstractGamePhase current) {
+        if(currentPhase != current) {
+            return;
+        }
+        
+        GamePhase previous = getPrevious(current);
+        
+        if(previous == null) {
+            current.dispose();
+            current.start(); // We dispose and start again, which reboots the phase
+            return;
+        }
+        
+        setPhase(previous);
+    }
+    
+    public void start() {
+        setPhase(chain.get(0));
+    }
+    
+    public void dispose() {
+        for(AbstractGamePhase phase : chain) {
+            phase.dispose();
+        }
+        
+        chain.clear();
+        currentPhase = null;
+    }
+    
+    // internal methods
+    private void setPhase(AbstractGamePhase current) {
+        currentPhase = current;
+        current.start();
+    }
+    
+    private AbstractGamePhase getNext(AbstractGamePhase current) {
+        if(current == null && !chain.isEmpty()) {
+            return chain.get(0);
+        }
+    
+        int index = chain.indexOf(current);
+        
+        if(index == -1 || index == current.size() - 1) {
+            return null; // If it's the last phase or if the phase isn't even in the chain anymore
+        }
+        
+        return chain.get(index + 1);
+    }
+    
+    private AbstractGamePhase getPrevious(AbstractGamePhase current) {
+        int index = chain.indexOf(current);
+        
+        if(index < 1) // If it's 0 or -1, meaning there's no previous or it's not even in the chain
+            return null;
+        }
+        
+        return chain.get(index - 1);
+    }
 }
 ```
 
@@ -176,42 +176,42 @@ Now that this is done, we can start by creating phases, but before we do that, l
 ```java
 public class Game {
 
-	// It'd be nice to keep a reference of your plugin just in case
-	
-	private final PhaseChain phases = new PhaseChain();
-	
-	// Phase logic
-	
-	protected void addPhase(AbstractGamePhase phase) {
-		phases.addPhase(phase);
-	}
-	
-	protected void start() {
-		phases.start();
-	}
-	
-	protected void dispose() {
-		phases.dispose();
-	}
-	
-	// Player logic
-	
-	public Collection<? extends Player> getPlayers() {
-		// Up to you
-	}
-	
-	public void addPlayer(Player player) {
-	
-	}
-	
-	public void removePlayer(Player player) {
-	
-	}
-	
-	public boolean isPlayer(Player player) {
-	
-	}
-	
+    // It'd be nice to keep a reference of your plugin just in case
+    
+    private final PhaseChain phases = new PhaseChain();
+    
+    // Phase logic
+    
+    protected void addPhase(AbstractGamePhase phase) {
+        phases.addPhase(phase);
+    }
+    
+    protected void start() {
+        phases.start();
+    }
+    
+    protected void dispose() {
+        phases.dispose();
+    }
+    
+    // Player logic
+    
+    public Collection<? extends Player> getPlayers() {
+        // Up to you
+    }
+    
+    public void addPlayer(Player player) {
+    
+    }
+    
+    public void removePlayer(Player player) {
+    
+    }
+    
+    public boolean isPlayer(Player player) {
+    
+    }
+    
 }
 ```
 
@@ -229,24 +229,24 @@ Here's a sample version of the "Waiting for players phase":
 ```java
 public class WaitingForPlayersPhase extends AbstractGamePhase {
 
-	private final Game game;
-	private final int amount;
-	
-	public WaitingForPlayersPhase(Game game, int amount) {
-		this.game = game;
-		this.amount = amount;
-	}
-	
-	@Override
-	public void start() {
-		registerEvents(PlayerJoinEvent.class, event -> {
-			// It's ok to run this check on every player join event, ideally we'd have a GameAddPlayerEvent
-			
-			if(game.getPlayers().size() >= amount) {
-				end();
-			}
-		});
-	}
+    private final Game game;
+    private final int amount;
+    
+    public WaitingForPlayersPhase(Game game, int amount) {
+        this.game = game;
+        this.amount = amount;
+    }
+    
+    @Override
+    public void start() {
+        registerEvents(PlayerJoinEvent.class, event -> {
+            // It's ok to run this check on every player join event, ideally we'd have a GameAddPlayerEvent
+            
+            if(game.getPlayers().size() >= amount) {
+                end();
+            }
+        });
+    }
 }
 ```
 
@@ -255,11 +255,11 @@ And a sample game, skipping all the map logic for now
 ```java
 public class TNTTagGame extends Game {
 
-	public TNTTagGame() {
-		addPhase(new WaitingForPlayersPhase(this, 4)) // 4 players minimum
-		// Add all the other phases
-		
-		start();
-	}
+    public TNTTagGame() {
+        addPhase(new WaitingForPlayersPhase(this, 4)) // 4 players minimum
+        // Add all the other phases
+        
+        start();
+    }
 }
 ```
