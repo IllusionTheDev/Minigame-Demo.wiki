@@ -169,10 +169,5 @@ public class PlayerStateTracker implements Listener {
         removeAll(event.getPlayer());
     }
 }
-
+```
 Have fun!
-    
-    
-    
-    
-    
