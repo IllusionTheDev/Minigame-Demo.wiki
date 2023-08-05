@@ -157,7 +157,7 @@ public class PhaseChain {
     private AbstractGamePhase getPrevious(AbstractGamePhase current) {
         int index = chain.indexOf(current);
         
-        if(index < 1) // If it's 0 or -1, meaning there's no previous or it's not even in the chain
+        if(index < 1) { // If it's 0 or -1, meaning there's no previous or it's not even in the chain
             return null;
         }
         
