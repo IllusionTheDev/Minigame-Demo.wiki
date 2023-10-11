@@ -147,7 +147,7 @@ public class PhaseChain {
     
         int index = chain.indexOf(current);
         
-        if(index == -1 || index == current.size() - 1) {
+        if(index == -1 || index == chain.size() - 1) {
             return null; // If it's the last phase or if the phase isn't even in the chain anymore
         }
         
